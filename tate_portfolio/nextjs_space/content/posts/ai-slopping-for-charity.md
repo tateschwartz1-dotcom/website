@@ -51,7 +51,7 @@ Claude is very good at video editing. Most of my work was:
 
 This took up a lot more time than I was expecting (I estimate 5 to 8 hours). I wish I had unpaid interns to do all of the busy work for me. I have a newfound empathy for people who run bot accounts.
 
-I choose to write all of the scripts myself. My daily routine is popping open EA Purdue’s intro seminar syllabus and choosing an article to read. I then write the script of Obama explaining the concept to an aloof Biden and jeering Trump. Claude then adapts the script to Breaking Bad and KPop Demon Hunters so the jokes still land. I proofread, then approve, then wait for the videos to render and post by themselves.
+I choose to write all of the scripts myself. My daily routine is popping open the syllabus for EA Purdue’s intro seminar and choosing an article to read. I then write the script of Obama explaining the concept to an aloof Biden and jeering Trump. Claude then adapts the script to Breaking Bad and KPop Demon Hunters so the jokes still land. I proofread, then approve, then wait for the videos to render and post by themselves.
 
 # The future
 
