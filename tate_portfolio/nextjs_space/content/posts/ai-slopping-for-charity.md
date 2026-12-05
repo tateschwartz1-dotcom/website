@@ -10,13 +10,13 @@ When I searched for “effective altruism” on YouTube using a fresh account, a
 
 This was also true for Instagram and TikTok. The pro-EA content was not very engaging. EA’s online presence is woefully neglected.
 
-For a more stats-based look at EA’s online presence, look at [James’ reports](https://forum.effectivealtruism.org/posts/kzuZsc7trzR792tXn/how-to-improve-ea-s-presence-on-youtube). I asked Claude for an analytics report and its graph matched my experience.
+For a more stats-based look at EA’s online presence, look at [James’ reports](https://forum.effectivealtruism.org/posts/kzuZsc7trzR792tXn/how-to-improve-ea-s-presence-on-youtube). I asked Claude for an analytics analysis and the graph it made matched my experience.
 
 [IMAGE: ea-presence-chart.png]
 
 What movement has ever succeeded without comprehensive comms?
 
-You tell your coworker about this cool “effective altruism thing” you just got into. The coworker thinks it’s nifty, goes home later, searches it on their favorite social media and gets the impression that you’re an uninformed, naive hack.
+You tell your coworker about this cool “effective altruism thing” you just got into. The coworker thinks it’s nifty, goes home later, searches it on their favorite social media and gets the impression that you’re an uninformed and naive hack.
 
 # The plan
 
@@ -34,7 +34,7 @@ The content is reposted to Instagram and TikTok.
 
 After 16 days, here are the numbers:
 
-[IMAGE: ea-channel-stats.png | small]
+[IMAGE: ea-channel-stats.png]
 
 - Instagram banned the accounts for EA Presidents and EA Breaking Bad.
 - Nearly all of the views from TikTok came from people searching for “effective altruism,” not from the videos appearing on people’s algorithms.
@@ -42,7 +42,7 @@ After 16 days, here are the numbers:
 
 # Analysis
 
-Claude is very good at video editing. Most of my work was:
+Claude is very good at video editing. Most of my effort was:
 
 - Revising the editing style to my liking
 - Making the avatars
@@ -57,4 +57,4 @@ I choose to write all of the scripts myself. My daily routine is popping open th
 
 My goal is 50,000 views by Dec. 12. If I don’t reach it, I will decide that putting more effort into this project is not worth my time and will automate the script writing.
 
-This is phase 1 of my content creation plan. Next up: the high-effort, high-quality channels.
+This is phase 1 of my content creation plan. Next up: the high-effort and high-quality channels.
