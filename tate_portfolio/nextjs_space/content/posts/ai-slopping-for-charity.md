@@ -1,5 +1,5 @@
 ---
-title: Automating effective altruism content
+title: AI Slopping for Charity
 date: 2026-12-05
 ---
 
