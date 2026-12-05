@@ -39,7 +39,7 @@ After 16 days, here are the numbers:
 - Instagram banned the accounts for EA Presidents and EA Breaking Bad.
 - Nearly all of the views from TikTok came from people searching for “effective altruism,” not from the videos appearing on people’s algorithms.
 - YouTube is the bulk 82% of the 30,000 views.
-- The accounts barely got any subscribers.
+- The accounts barely gained subscribers.
 
 # Analysis
 
