@@ -1,6 +1,7 @@
 ---
 title: AI Slopping for Charity
 date: 2026-12-05
+drawing: /posts/ai-slopping-for-charity.png
 ---
 
 When I searched for “effective altruism” on YouTube using a fresh account, almost all of the videos were scathing critiques.
