@@ -59,3 +59,5 @@ I choose to write all of the scripts myself. My daily routine is popping open th
 My goal is 50,000 views by Dec. 12. If I don’t reach it, I will decide that putting more effort into this project is not worth my time and will automate the script writing.
 
 This is phase 1 of my content creation plan. Next up: the high-effort and high-quality channels.
+
+You can see phase 2 [here](https://substack.com/home/post/p-228121343).
