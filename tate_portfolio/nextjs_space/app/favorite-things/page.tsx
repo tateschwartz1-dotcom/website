@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useRef } from 'react';
+import { useEffect, useState, useRef, type MouseEvent } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { PageHeader } from '@/components/page-header';
 import { favorites, FavoriteItem } from '@/lib/favorites';
@@ -34,8 +34,16 @@ function interpolateColor(color1: string, color2: string, factor: number): strin
 
 const animalEmojis = ['🐶', '🐱', '🐭', '🐹', '🐰', '🦊', '🐻', '🐼', '🐨', '🐯', '🦁', '🐮', '🐷', '🐸', '🐵', '🐔', '🐧', '🐦', '🐤', '🦆', '🦅', '🦉', '🐺', '🐗', '🐴', '🦄', '🐝', '🐛', '🦋', '🐌', '🐞', '🐜', '🦗', '🐢', '🐍', '🦎', '🐙', '🦑', '🦐', '🦀', '🐡', '🐠', '🐟', '🐬', '🐳', '🐋', '🦈', '🐊', '🐅', '🐆', '🦓', '🦍', '🐘', '🦏', '🐪', '🦒', '🐃', '🐂', '🐄', '🐎', '🐖', '🐏', '🐑', '🐐', '🦌', '🐕', '🐩', '🐈', '🐓', '🦃', '🕊️', '🐇', '🐁', '🐀', '🐿️', '🦔'];
 
-const playfulColors = ['#F5A88E', '#A8D5BA', '#C3B1E1', '#FDDCB5', '#A7C7E7'];
-const toyEmojis = ['🧸', '🪀', '🪁', '🎈', '⚽', '🏀', '🎨', '🧩', '🪅', '🎲', '🛝', '🤸'];
+// Every item that can be tagged in the Playful game, keyed the same way renderItem
+// keys them. The theme park list is rendered under the shorter 'Theme park' name.
+const THEME_PARK = 'Theme park nerd discussion topics';
+const tagKeyFor = (categoryName: string, index: number) => `${categoryName}:${index}`;
+const tagKeys = favorites.flatMap((fav) =>
+  fav.items
+    .map((item, i) => ({ item, i }))
+    .filter(({ item }) => (typeof item === 'string' ? item : item.text) !== 'Playful')
+    .map(({ i }) => tagKeyFor(fav.category === THEME_PARK ? 'Theme park' : fav.category, i))
+);
 
 export default function FavoriteThingsPage() {
   const { currentColor } = useTheme();
@@ -58,8 +66,8 @@ export default function FavoriteThingsPage() {
   const [eyeEmojis, setEyeEmojis] = useState<{id: number; x: number; y: number}[]>([]);
   const [coinJump, setCoinJump] = useState(false);
   const [animalEmoji, setAnimalEmoji] = useState<{emoji: string; id: number} | null>(null);
-  const [playfulWave, setPlayfulWave] = useState(0);
-  const [toys, setToys] = useState<{ id: number; x: number; emoji: string; delay: number; spin: number }[]>([]);
+  const [taggedKey, setTaggedKey] = useState<string | null>(null);
+  const [tagCount, setTagCount] = useState(0);
   const [highMein, setHighMein] = useState(false);
 
   // Update background color when theme changes
@@ -162,19 +170,37 @@ export default function FavoriteThingsPage() {
     setAnimalEmoji({ emoji: randomAnimal, id: Date.now() });
   };
 
-  // Playful - letters wave, and a handful of toys drop in and bounce off the bottom of the screen
-  const handlePlayfulClick = () => {
-    setPlayfulWave((n) => n + 1);
-    const batch = Array.from({ length: 14 }, (_, i) => ({
-      id: Date.now() + i,
-      x: 4 + Math.random() * 88,
-      emoji: toyEmojis[Math.floor(Math.random() * toyEmojis.length)],
-      delay: Math.random() * 0.5,
-      spin: (Math.random() < 0.5 ? -1 : 1) * (180 + Math.random() * 360),
-    }));
-    setToys(batch);
-    setTimeout(() => setToys([]), 3200);
+  // Playful - a game of tag. Clicking Playful tags a random item on the page; clicking
+  // whichever item is "it" passes the tag to another one. Clicking Playful again ends it.
+  const pickTagTarget = (exclude: string | null) => {
+    const choices = tagKeys.filter((k) => k !== exclude);
+    return choices[Math.floor(Math.random() * choices.length)];
   };
+
+  const handlePlayfulClick = () => {
+    if (taggedKey) {
+      setTaggedKey(null);
+      setTagCount(0);
+    } else {
+      setTaggedKey(pickTagTarget(null));
+    }
+  };
+
+  const passTag = (e: MouseEvent) => {
+    // The tagged item may be a link or have its own easter egg; tagging takes over the click.
+    e.preventDefault();
+    e.stopPropagation();
+    setTaggedKey((current) => pickTagTarget(current));
+    setTagCount((n) => n + 1);
+  };
+
+  // Keep whatever is "it" on screen, since it can land anywhere in the list.
+  useEffect(() => {
+    if (!taggedKey) return;
+    document
+      .querySelector(`[data-tag-key="${CSS.escape(taggedKey)}"]`)
+      ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }, [taggedKey]);
 
   // Purdue Basketball - Open link
   const handlePurdueClick = () => {
@@ -186,8 +212,43 @@ export default function FavoriteThingsPage() {
     window.open('https://www.personality-database.com/type/16/entj-famous-people', '_blank');
   };
 
-  // Helper to render item with easter eggs
+  // Wraps every item so whichever one is "it" in the Playful game can be highlighted
+  // and can intercept its own click.
   const renderItem = (item: string | FavoriteItem, index: number, categoryName: string) => {
+    const key = tagKeyFor(categoryName, index);
+    const content = renderItemContent(item, index, categoryName);
+
+    if (key !== taggedKey) {
+      return <span key={index} data-tag-key={key}>{content}</span>;
+    }
+
+    return (
+      <motion.span
+        key={index}
+        data-tag-key={key}
+        onClickCapture={passTag}
+        className="relative inline-block cursor-pointer rounded-full px-2 -mx-2"
+        initial={{ scale: 0.6, backgroundColor: 'rgba(255,255,255,0)' }}
+        animate={{
+          scale: 1,
+          y: [0, -4, 0],
+          backgroundColor: 'rgba(255,255,255,0.75)',
+        }}
+        transition={{
+          scale: { type: 'spring', damping: 10, stiffness: 300 },
+          y: { duration: 0.6, repeat: Infinity, ease: 'easeInOut' },
+        }}
+      >
+        {content}
+        <span className="absolute -top-3 -right-5 font-pixel text-[10px] bg-charcoal text-white rounded-full px-1.5 py-0.5 rotate-12 pointer-events-none">
+          it!
+        </span>
+      </motion.span>
+    );
+  };
+
+  // Helper to render item with easter eggs
+  const renderItemContent = (item: string | FavoriteItem, index: number, categoryName: string) => {
     const text = typeof item === 'string' ? item : item.text;
     const link = typeof item === 'object' ? item.link : undefined;
     
@@ -350,32 +411,23 @@ export default function FavoriteThingsPage() {
       );
     }
     
-    // Playful - each letter hops in turn, like a wave, flashing a pastel color mid-air.
-    // Keying the letters on the click count restarts the wave on every click.
+    // Playful - starts (or ends) a game of tag across the page
     if (text === 'Playful') {
       return (
-        <span
-          key={index}
-          onClick={handlePlayfulClick}
-          className="cursor-default select-none inline-block"
-          aria-label={text}
-        >
-          {text.split('').map((letter, i) => (
-            <motion.span
-              key={`${playfulWave}-${i}`}
-              initial={false}
-              animate={playfulWave > 0 ? {
-                y: [0, -16, 0, -4, 0],
-                rotate: [0, i % 2 ? 12 : -12, 0, 0, 0],
-                color: ['#3A3A3A', playfulColors[i % playfulColors.length], '#3A3A3A', '#3A3A3A', '#3A3A3A'],
-              } : {}}
-              transition={{ duration: 0.7, delay: i * 0.07, ease: 'easeOut' }}
-              className="inline-block"
-              aria-hidden
-            >
-              {letter}
-            </motion.span>
-          ))}
+        <span key={index} onClick={handlePlayfulClick} className="cursor-default select-none">
+          {text}
+          <AnimatePresence>
+            {taggedKey && (
+              <motion.span
+                initial={{ opacity: 0, x: -10 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0 }}
+                className="ml-2 text-charcoal/60 italic"
+              >
+                — {tagCount === 0 ? 'Tag! Something on this page is it. Catch it.' : `Caught ${tagCount} time${tagCount === 1 ? '' : 's'}. Click me to stop playing.`}
+              </motion.span>
+            )}
+          </AnimatePresence>
         </span>
       );
     }
@@ -516,30 +568,6 @@ export default function FavoriteThingsPage() {
         ))}
       </AnimatePresence>
       
-      {/* Playful Effect - toys fall, bounce twice on the floor, then fade */}
-      <AnimatePresence>
-        {toys.map((toy) => (
-          <motion.div
-            key={toy.id}
-            initial={{ x: `${toy.x}vw`, y: '-10vh', rotate: 0, opacity: 1 }}
-            animate={{
-              y: ['-10vh', '88vh', '62vh', '88vh', '78vh', '88vh'],
-              rotate: toy.spin,
-              opacity: [1, 1, 1, 1, 1, 0],
-            }}
-            transition={{
-              duration: 2.4,
-              delay: toy.delay,
-              times: [0, 0.38, 0.55, 0.72, 0.82, 1],
-              ease: 'easeIn',
-            }}
-            className="fixed top-0 left-0 text-4xl z-50 pointer-events-none"
-          >
-            {toy.emoji}
-          </motion.div>
-        ))}
-      </AnimatePresence>
-
       {/* Eye Emoji Effect */}
       <AnimatePresence>
         {eyeEmojis.map((eye) => (
