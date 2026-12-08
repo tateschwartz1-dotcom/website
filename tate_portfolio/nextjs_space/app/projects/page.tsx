@@ -257,7 +257,9 @@ export default function ProjectsPage() {
 
               {/* Description — not rotated, expands in flow */}
               {!item.isGame && (
-                <AnimatePresence>
+                // initial={false}: boxes open on page load (Guess My Story) appear already
+                // expanded; the animation only plays when someone toggles a box.
+                <AnimatePresence initial={false}>
                   {expandedIds.includes(item.id) && (
                     <motion.div
                       initial={{ opacity: 0, height: 0 }}
