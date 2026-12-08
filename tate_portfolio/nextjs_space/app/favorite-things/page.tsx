@@ -34,6 +34,8 @@ function interpolateColor(color1: string, color2: string, factor: number): strin
 
 const animalEmojis = ['🐶', '🐱', '🐭', '🐹', '🐰', '🦊', '🐻', '🐼', '🐨', '🐯', '🦁', '🐮', '🐷', '🐸', '🐵', '🐔', '🐧', '🐦', '🐤', '🦆', '🦅', '🦉', '🐺', '🐗', '🐴', '🦄', '🐝', '🐛', '🦋', '🐌', '🐞', '🐜', '🦗', '🐢', '🐍', '🦎', '🐙', '🦑', '🦐', '🦀', '🐡', '🐠', '🐟', '🐬', '🐳', '🐋', '🦈', '🐊', '🐅', '🐆', '🦓', '🦍', '🐘', '🦏', '🐪', '🦒', '🐃', '🐂', '🐄', '🐎', '🐖', '🐏', '🐑', '🐐', '🦌', '🐕', '🐩', '🐈', '🐓', '🦃', '🕊️', '🐇', '🐁', '🐀', '🐿️', '🦔'];
 
+const playfulColors = ['#F5A88E', '#A8D5BA', '#C3B1E1', '#FDDCB5', '#A7C7E7'];
+
 export default function FavoriteThingsPage() {
   const { currentColor } = useTheme();
   const [backgroundColor, setBackgroundColor] = useState<string>(currentColor);
@@ -55,7 +57,7 @@ export default function FavoriteThingsPage() {
   const [eyeEmojis, setEyeEmojis] = useState<{id: number; x: number; y: number}[]>([]);
   const [coinJump, setCoinJump] = useState(false);
   const [animalEmoji, setAnimalEmoji] = useState<{emoji: string; id: number} | null>(null);
-  const [playfulBounce, setPlayfulBounce] = useState(false);
+  const [playfulWave, setPlayfulWave] = useState(0);
   const [highMein, setHighMein] = useState(false);
 
   // Update background color when theme changes
@@ -151,11 +153,11 @@ export default function FavoriteThingsPage() {
     }
   };
 
-  // Animal Upon Animal - Random animal
+  // Animal Upon Animal - One animal that stays, swapped for a different one on each click
   const handleAnimalClick = () => {
-    const randomAnimal = animalEmojis[Math.floor(Math.random() * animalEmojis.length)];
+    const choices = animalEmojis.filter((a) => a !== animalEmoji?.emoji);
+    const randomAnimal = choices[Math.floor(Math.random() * choices.length)];
     setAnimalEmoji({ emoji: randomAnimal, id: Date.now() });
-    setTimeout(() => setAnimalEmoji(null), 1500);
   };
 
   // Purdue Basketball - Open link
@@ -288,14 +290,15 @@ export default function FavoriteThingsPage() {
           >
             {text}
           </span>
-          <AnimatePresence>
+          <AnimatePresence mode="popLayout">
             {animalEmoji && (
               <motion.span
                 key={animalEmoji.id}
-                initial={{ opacity: 0, scale: 0.5 }}
-                animate={{ opacity: 1, scale: 1 }}
+                initial={{ opacity: 0, scale: 0.5, y: -6 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
                 exit={{ opacity: 0, scale: 0.5 }}
-                className="ml-2 text-xl"
+                transition={{ type: 'spring', damping: 12, stiffness: 300 }}
+                className="ml-2 text-xl inline-block"
               >
                 {animalEmoji.emoji}
               </motion.span>
@@ -331,24 +334,33 @@ export default function FavoriteThingsPage() {
       );
     }
     
+    // Playful - each letter hops in turn, like a wave, flashing a pastel color mid-air.
+    // Keying the letters on the click count restarts the wave on every click.
     if (text === 'Playful') {
       return (
-        <motion.span
+        <span
           key={index}
-          onClick={() => {
-            setPlayfulBounce(true);
-            setTimeout(() => setPlayfulBounce(false), 1200);
-          }}
-          animate={playfulBounce ? {
-            rotate: [0, -5, 5, -5, 5, 0],
-            scale: [1, 1.2, 0.9, 1.15, 0.95, 1],
-            color: ['#3A3A3A', '#F5A88E', '#A8D5BA', '#C3B1E1', '#FDDCB5', '#3A3A3A'],
-          } : {}}
-          transition={{ duration: 0.8, ease: 'easeInOut' }}
+          onClick={() => setPlayfulWave((n) => n + 1)}
           className="cursor-default select-none inline-block"
+          aria-label={text}
         >
-          {text}
-        </motion.span>
+          {text.split('').map((letter, i) => (
+            <motion.span
+              key={`${playfulWave}-${i}`}
+              initial={false}
+              animate={playfulWave > 0 ? {
+                y: [0, -16, 0, -4, 0],
+                rotate: [0, i % 2 ? 12 : -12, 0, 0, 0],
+                color: ['#3A3A3A', playfulColors[i % playfulColors.length], '#3A3A3A', '#3A3A3A', '#3A3A3A'],
+              } : {}}
+              transition={{ duration: 0.7, delay: i * 0.07, ease: 'easeOut' }}
+              className="inline-block"
+              aria-hidden
+            >
+              {letter}
+            </motion.span>
+          ))}
+        </span>
       );
     }
 
@@ -393,11 +405,11 @@ export default function FavoriteThingsPage() {
       <ul className="mt-2 space-y-1 ml-4">
         <li className="flex">
           <span className="mr-3 flex-shrink-0">•</span>
-          <span>{renderItem(items[0], 0, 'Theme park')} v. Disney with the Marvel IP</span>
+          <span>{renderItem(items[0], 0, 'Theme park')} v. Disney law trickery with the Marvel IP</span>
         </li>
         <li className="flex">
           <span className="mr-3 flex-shrink-0">•</span>
-          <span>Forced {renderItem(items[1], 1, 'Theme park')} to make buildings appear larger</span>
+          <span>{renderItem(items[1], 1, 'Theme park')}</span>
         </li>
         <li className="flex">
           <span className="mr-3 flex-shrink-0">•</span>

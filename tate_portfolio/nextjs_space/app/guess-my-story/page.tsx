@@ -5,13 +5,24 @@ import { motion, AnimatePresence } from 'framer-motion';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { AnimatedBackground } from '@/components/animated-background';
-import { gameCards, InlineLink } from '@/lib/higher-lower-data';
+import { gameCards, InlineLink, GameCard } from '@/lib/higher-lower-data';
 
-type Phase = 'tutorial' | 'playing' | 'counting' | 'result' | 'complete';
+/**
+ * Guess My Story, as one scrolling article. Each section tells part of the
+ * story and ends with a number. From the second section on, the number is
+ * hidden: the reader guesses whether it is higher or lower than the one
+ * before, and the next section only appears once they have answered.
+ */
 
-const TOTAL_GUESSES = gameCards.length - 1;
+type Phase = 'playing' | 'counting' | 'result' | 'complete';
+
+interface Answer {
+  correct: boolean;
+  points: number;
+}
+
 const COUNT_DURATION = 1800;
-const RESULT_PAUSE = 1600;
+const RESULT_PAUSE = 1400;
 
 function calcPoints(a: number, b: number): number {
   const gap = Math.abs(b - a);
@@ -23,11 +34,10 @@ function calcPoints(a: number, b: number): number {
   return 50;
 }
 
-function renderLinkedText(
-  text: string,
-  links: InlineLink[] | undefined,
-  answered: boolean
-) {
+const linkClass =
+  'underline underline-offset-2 decoration-charcoal/40 hover:decoration-charcoal transition-colors';
+
+function renderLinkedText(text: string, links: InlineLink[] | undefined, answered: boolean) {
   if (!links || links.length === 0) return text;
 
   const parts: (string | JSX.Element)[] = [];
@@ -43,37 +53,29 @@ function renderLinkedText(
     if (idx === -1) continue;
     if (idx > 0) parts.push(remaining.slice(0, idx));
 
+    // Links that would give the answer away stay plain text until it's revealed.
     const isActive = !link.postAnswer || answered;
-    const isInternal = link.url.startsWith('/');
 
-    if (isActive) {
-      if (isInternal) {
-        parts.push(
-          <Link
-            key={keyIdx++}
-            href={link.url}
-            target={link.newTab ? '_blank' : undefined}
-            rel={link.newTab ? 'noopener noreferrer' : undefined}
-            className="underline underline-offset-2 decoration-charcoal/40 hover:decoration-charcoal transition-colors"
-          >
-            {link.text}
-          </Link>
-        );
-      } else {
-        parts.push(
-          <a
-            key={keyIdx++}
-            href={link.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="underline underline-offset-2 decoration-charcoal/40 hover:decoration-charcoal transition-colors"
-          >
-            {link.text}
-          </a>
-        );
-      }
-    } else {
+    if (!isActive) {
       parts.push(<span key={keyIdx++}>{link.text}</span>);
+    } else if (link.url.startsWith('/')) {
+      parts.push(
+        <Link
+          key={keyIdx++}
+          href={link.url}
+          target={link.newTab ? '_blank' : undefined}
+          rel={link.newTab ? 'noopener noreferrer' : undefined}
+          className={linkClass}
+        >
+          {link.text}
+        </Link>
+      );
+    } else {
+      parts.push(
+        <a key={keyIdx++} href={link.url} target="_blank" rel="noopener noreferrer" className={linkClass}>
+          {link.text}
+        </a>
+      );
     }
 
     remaining = remaining.slice(idx + link.text.length);
@@ -83,23 +85,25 @@ function renderLinkedText(
   return <>{parts}</>;
 }
 
+const formatNum = (n: number) => n.toLocaleString();
+
+const maxPossible = gameCards
+  .slice(0, -1)
+  .reduce((sum, card, i) => sum + calcPoints(card.number, gameCards[i + 1].number), 0);
+
 export default function GuessMyStoryPage() {
   const router = useRouter();
-  const [phase, setPhase] = useState<Phase>('tutorial');
-  const [step, setStep] = useState(0);
-  const [viewStep, setViewStep] = useState(0);
-  const [score, setScore] = useState(0);
-  const [lastPoints, setLastPoints] = useState(0);
+  // The section whose number is being guessed. Section 0's number is a given.
+  const [step, setStep] = useState(1);
+  const [phase, setPhase] = useState<Phase>('playing');
+  const [answers, setAnswers] = useState<Answer[]>([]);
   const [displayNumber, setDisplayNumber] = useState(0);
-  const [guessCorrect, setGuessCorrect] = useState<boolean | null>(null);
-  const [answeredSteps, setAnsweredSteps] = useState<Set<number>>(new Set());
-  const [completeOverlayHidden, setCompleteOverlayHidden] = useState(false);
+  const sectionRefs = useRef<(HTMLElement | null)[]>([]);
+  const endRef = useRef<HTMLDivElement | null>(null);
   const rafRef = useRef<number | null>(null);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Cards to display are based on viewStep, not step
-  const leftCard = gameCards[viewStep];
-  const rightCard = viewStep + 1 < gameCards.length ? gameCards[viewStep + 1] : null;
+  const score = answers.reduce((sum, a) => sum + a.points, 0);
 
   useEffect(() => {
     return () => {
@@ -108,366 +112,217 @@ export default function GuessMyStoryPage() {
     };
   }, []);
 
+  // Bring each newly revealed section (or the final score) into view.
+  useEffect(() => {
+    if (step === 1 && phase === 'playing') return;
+    const target = phase === 'complete' ? endRef.current : sectionRefs.current[step];
+    target?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, [step, phase === 'complete']); // eslint-disable-line react-hooks/exhaustive-deps
+
   const handleGuess = useCallback(
     (guess: 'higher' | 'lower') => {
-      if (phase !== 'playing' || viewStep !== step) return;
-      const currentRight = gameCards[step + 1];
-      if (!currentRight) return;
+      if (phase !== 'playing') return;
+      const prev = gameCards[step - 1].number;
+      const next = gameCards[step].number;
+      const correct = (guess === 'higher' && next >= prev) || (guess === 'lower' && next <= prev);
+      const points = correct ? calcPoints(prev, next) : 0;
 
-      const rn = currentRight.number;
-      const ln = gameCards[step].number;
-      const correct =
-        (guess === 'higher' && rn >= ln) || (guess === 'lower' && rn <= ln);
-
-      const pts = correct ? calcPoints(ln, rn) : 0;
-      setLastPoints(pts);
-      setGuessCorrect(correct);
       setPhase('counting');
-
-      setAnsweredSteps((prev) => new Set(prev).add(step));
-
-      const target = rn;
       const start = performance.now();
 
       const tick = (now: number) => {
-        const elapsed = now - start;
-        const progress = Math.min(elapsed / COUNT_DURATION, 1);
+        const progress = Math.min((now - start) / COUNT_DURATION, 1);
         const eased = 1 - Math.pow(1 - progress, 3);
-        setDisplayNumber(Math.round(eased * target));
+        setDisplayNumber(Math.round(eased * next));
 
         if (progress < 1) {
           rafRef.current = requestAnimationFrame(tick);
-        } else {
-          setDisplayNumber(target);
-          setPhase('result');
-
-          timerRef.current = setTimeout(() => {
-            const newScore = score + pts;
-            setScore(newScore);
-
-            if (step + 1 >= TOTAL_GUESSES) {
-              setPhase('complete');
-            } else {
-              const nextStep = step + 1;
-              setStep(nextStep);
-              setViewStep(nextStep);
-              setDisplayNumber(0);
-              setGuessCorrect(null);
-              setPhase('playing');
-            }
-          }, RESULT_PAUSE);
+          return;
         }
+
+        setAnswers((a) => [...a, { correct, points }]);
+        setPhase('result');
+
+        timerRef.current = setTimeout(() => {
+          if (step + 1 >= gameCards.length) {
+            setPhase('complete');
+          } else {
+            setStep(step + 1);
+            setDisplayNumber(0);
+            setPhase('playing');
+          }
+        }, RESULT_PAUSE);
       };
 
       rafRef.current = requestAnimationFrame(tick);
     },
-    [phase, step, viewStep, score]
+    [phase, step]
   );
 
-  const maxPossible = gameCards.slice(0, -1).reduce((sum, card, i) => {
-    return sum + calcPoints(card.number, gameCards[i + 1].number);
-  }, 0);
+  const restart = () => {
+    setAnswers([]);
+    setStep(1);
+    setDisplayNumber(0);
+    setPhase('playing');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
 
-  const formatNum = (n: number) => n.toLocaleString();
-  const isStepAnswered = (s: number) => answeredSteps.has(s);
-
-  const renderDescription = (
-    text: string,
-    links: InlineLink[] | undefined,
-    answered: boolean
-  ) =>
-    text.split('\n\n').map((para, i) => (
-      <p key={i} className="font-pixel text-xs md:text-sm leading-loose text-charcoal">
-        {renderLinkedText(para, links, answered)}
-      </p>
-    ));
-
-  const renderPrompt = (
-    text: string,
-    links: InlineLink[] | undefined,
-    answered: boolean
-  ) => (
-    <p className="font-body font-bold text-base md:text-lg text-charcoal mb-2">
-      {renderLinkedText(text, links, answered)}
-    </p>
-  );
-
-  /* ─── Tutorial ─── */
-  const renderTutorial = () => (
-    <motion.div
-      className="fixed inset-0 z-50 flex items-start justify-center p-6 overflow-y-auto"
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-    >
-      <div className="absolute inset-0 bg-charcoal/60 backdrop-blur-sm" />
-      <motion.div
-        className="relative bg-white rounded-3xl shadow-2xl max-w-lg w-full p-8 md:p-10 text-center space-y-6 my-auto"
-        initial={{ scale: 0.9, y: 20 }}
-        animate={{ scale: 1, y: 0 }}
-        transition={{ type: 'spring', damping: 20 }}
-      >
-        <h2 className="font-pixel text-xl md:text-2xl text-charcoal">
-          Guess My Story
-        </h2>
-        <div className="space-y-4 font-body text-lg md:text-xl">
-          <p className="text-charcoal">Read about me, then guess:</p>
-          <p className="font-bold text-charcoal text-xl md:text-2xl">
-            Is the next number higher or lower?
-          </p>
-        </div>
-
-        <div className="flex items-center justify-center gap-3 py-4">
-          <div className="rounded-xl px-5 py-3 text-center" style={{ backgroundColor: '#F5A88E' }}>
-            <p className="font-pixel text-xs text-charcoal/80">current</p>
-            <p className="font-pixel text-2xl text-charcoal">9,850</p>
-          </div>
-          <span className="font-pixel text-charcoal text-xl">vs</span>
-          <div className="rounded-xl px-5 py-3 text-center" style={{ backgroundColor: '#A8D5BA' }}>
-            <p className="font-pixel text-xs text-charcoal/80">next</p>
-            <p className="font-pixel text-3xl text-charcoal">?</p>
-          </div>
-        </div>
-
-        <p className="text-charcoal font-body text-lg md:text-xl">
-          The closer the numbers, the more points you earn!
-        </p>
-
-        <button
-          onClick={() => setPhase('playing')}
-          className="font-pixel text-base bg-charcoal text-white px-10 py-4 rounded-full hover:opacity-80 transition-opacity"
-        >
-          Play
-        </button>
-      </motion.div>
-    </motion.div>
-  );
-
-  /* ─── End overlay ─── */
-  const renderOverlay = () => (
-    <motion.div
-      className="fixed inset-0 z-50 flex items-center justify-center p-6"
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-    >
-      <div className="absolute inset-0 bg-charcoal/60 backdrop-blur-sm" />
-      <motion.div
-        className="relative bg-white rounded-3xl shadow-2xl max-w-md w-full p-8 md:p-10 text-center space-y-5"
-        initial={{ scale: 0.9, y: 20 }}
-        animate={{ scale: 1, y: 0 }}
-        transition={{ type: 'spring', damping: 20 }}
-      >
-        <div className="text-5xl">{"\uD83C\uDF89"}</div>
-        <h2 className="font-pixel text-xl md:text-2xl text-charcoal">Nice job!</h2>
-        <p className="font-body text-charcoal text-lg md:text-xl">
-          You scored <span className="font-bold">{formatNum(score)}</span> out of{' '}
-          {formatNum(maxPossible)} points
-        </p>
-        <div className="flex flex-col sm:flex-row gap-3 justify-center pt-2">
-          <button
-            onClick={() => router.push('/projects')}
-            className="font-pixel text-sm bg-charcoal text-white px-8 py-4 rounded-full hover:opacity-80 transition-opacity"
-          >
-            Exit
-          </button>
-          <button
-            onClick={() => {
-              setViewStep(step);
-              setCompleteOverlayHidden(true);
-            }}
-            className="font-pixel text-sm border-2 border-charcoal text-charcoal px-8 py-4 rounded-full hover:opacity-70 transition-opacity"
-          >
-            Review Cards
-          </button>
-        </div>
-      </motion.div>
-    </motion.div>
-  );
-
-  /* ─── Card Panel ─── */
-  const renderCard = (
-    card: (typeof gameCards)[0],
-    side: 'left' | 'right',
-    numberShown: boolean,
-    num: number
-  ) => {
-    const isRight = side === 'right';
-    const isCurrentStep = viewStep === step;
-    const showButtons = isRight && phase === 'playing' && isCurrentStep;
-    const showResult = isRight && phase === 'result' && guessCorrect !== null && isCurrentStep;
-    const answered = !isRight || isStepAnswered(viewStep);
+  const renderNumberBlock = (card: GameCard, i: number) => {
+    const answer = answers[i - 1];
+    const isCurrent = i === step && phase !== 'complete';
+    const revealed = i === 0 || answer !== undefined;
+    const counting = isCurrent && phase === 'counting';
+    const answered = revealed || counting;
 
     return (
-      <motion.div
-        key={`${side}-${viewStep}`}
-        className="relative flex-1 min-h-0 rounded-2xl md:rounded-3xl overflow-hidden flex flex-col"
+      <div
+        className="relative mt-6 rounded-2xl px-5 py-6 md:px-8 text-center shadow-sm"
         style={{ backgroundColor: card.color }}
-        initial={isRight ? { x: 60, opacity: 0 } : { x: -60, opacity: 0 }}
-        animate={{ x: 0, opacity: 1 }}
-        transition={{ duration: 0.4, ease: 'easeOut' }}
       >
-        {/* Result flash overlay */}
-        <AnimatePresence>
-          {showResult && (
-            <motion.div
-              className={`absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 ${
-                guessCorrect ? 'bg-green-500/25' : 'bg-red-500/25'
-              }`}
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-            >
-              <motion.span
-                className="text-5xl md:text-6xl"
-                initial={{ scale: 0 }}
-                animate={{ scale: 1 }}
-                transition={{ type: 'spring', damping: 12 }}
-              >
-                {guessCorrect ? '\u2713' : '\u2717'}
-              </motion.span>
-              {guessCorrect && lastPoints > 0 && (
-                <motion.span
-                  className="font-pixel text-2xl md:text-3xl text-charcoal bg-white/70 px-4 py-1.5 rounded-full shadow-md"
-                  initial={{ y: 10, opacity: 0 }}
-                  animate={{ y: 0, opacity: 1 }}
-                  transition={{ delay: 0.2 }}
-                >
-                  +{lastPoints}
-                </motion.span>
-              )}
-            </motion.div>
-          )}
-        </AnimatePresence>
+        <p className="font-body font-bold text-base md:text-lg text-charcoal mb-2">
+          {renderLinkedText(card.numberPrompt, card.promptLinks, answered)}
+        </p>
 
-        {/* Card content — top-aligned so layout doesn't shift */}
-        <div className="flex-1 overflow-y-auto p-5 md:p-7 flex flex-col justify-start">
-          {card.imageSrc && (
-            <div className={`w-full md:w-1/2 md:mx-auto aspect-video rounded-xl mb-4 overflow-hidden ${card.imageContain ? 'bg-transparent' : 'bg-white/30'}`}>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={card.imageSrc} alt="" className={`w-full h-full ${card.imageContain ? 'object-contain' : 'object-cover'}`} />
-            </div>
-          )}
+        <p className="font-pixel text-3xl md:text-5xl text-charcoal">
+          {revealed ? formatNum(card.number) : counting ? formatNum(displayNumber) : '?'}
+        </p>
 
-          <div className="space-y-3 mb-5">
-            {renderDescription(card.description, card.descriptionLinks, answered)}
-          </div>
-
-          <div className="border-t border-charcoal/15 pt-4 text-center">
-            {renderPrompt(card.numberPrompt, card.promptLinks, answered)}
-            <p className="font-pixel text-3xl md:text-5xl text-charcoal">
-              {numberShown ? formatNum(num) : '?'}
+        {isCurrent && phase === 'playing' && (
+          <div className="mt-5">
+            <p className="font-body text-charcoal/80 mb-3">
+              Higher or lower than {formatNum(gameCards[i - 1].number)}?
             </p>
-          </div>
-
-          {/* Higher / Lower buttons */}
-          {showButtons && (
-            <div className="flex gap-3 justify-center mt-5">
+            <div className="flex gap-3 justify-center">
               <button
                 onClick={() => handleGuess('higher')}
-                className="flex items-center gap-2 font-pixel text-sm bg-green-600 text-white px-6 py-3 rounded-full hover:bg-green-700 transition-colors shadow-md"
+                className="font-pixel text-sm bg-green-600 text-white px-6 py-3 rounded-full hover:bg-green-700 transition-colors shadow-md"
               >
                 Higher
               </button>
               <button
                 onClick={() => handleGuess('lower')}
-                className="flex items-center gap-2 font-pixel text-sm bg-red-500 text-white px-6 py-3 rounded-full hover:bg-red-600 transition-colors shadow-md"
+                className="font-pixel text-sm bg-red-500 text-white px-6 py-3 rounded-full hover:bg-red-600 transition-colors shadow-md"
               >
                 Lower
               </button>
             </div>
+          </div>
+        )}
+
+        <AnimatePresence>
+          {answer && (
+            <motion.p
+              className="mt-4 font-pixel text-sm md:text-base text-charcoal"
+              initial={{ opacity: 0, scale: 0.8 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ type: 'spring', damping: 12 }}
+            >
+              {answer.correct ? `✓ +${answer.points}` : '✗ No points'}
+            </motion.p>
           )}
-        </div>
-      </motion.div>
+        </AnimatePresence>
+      </div>
     );
   };
 
-  // Right card number logic
-  const isReviewing = viewStep < step;
-  const rightNumberShown = isReviewing
-    ? true
-    : phase === 'counting' || phase === 'result' || phase === 'complete';
-  const rightNum = phase === 'counting' && !isReviewing
-    ? displayNumber
-    : (rightCard?.number ?? 0);
+  const visibleCount = phase === 'complete' ? gameCards.length : step + 1;
 
-  /* ─── Main render ─── */
   return (
-    <main className="min-h-screen relative flex flex-col">
+    <main className="min-h-screen relative">
       <AnimatedBackground />
 
-      {/* Header bar */}
-      <div className="relative z-10 flex items-center justify-between px-8 md:px-12 lg:px-16 py-6">
-        <button
-          onClick={() => router.push('/projects')}
-          className="font-pixel text-2xl md:text-3xl lg:text-4xl text-charcoal tracking-wider hover:opacity-70 transition-opacity cursor-pointer text-left flex items-center gap-3"
-        >
-          <span className="text-lg md:text-xl lg:text-2xl">←</span>
-          Guess My Story
-        </button>
-        {phase !== 'tutorial' && (
-          <span className="font-pixel text-sm md:text-base text-charcoal">
-            {formatNum(score)} pts
-          </span>
-        )}
-      </div>
-
-      {/* Game area */}
-      <div className="relative z-10 flex-1 flex flex-col md:flex-row items-stretch gap-3 md:gap-4 px-4 md:px-8 pb-4 md:pb-8 min-h-0">
-        {renderCard(leftCard, 'left', true, leftCard.number)}
-
-        <div className="flex items-center justify-center md:self-center z-20 -my-2 md:my-0 md:-mx-2">
-          <div className="w-11 h-11 md:w-14 md:h-14 rounded-full bg-charcoal text-white flex items-center justify-center font-pixel text-xs md:text-sm shadow-lg">
-            VS
-          </div>
-        </div>
-
-        {rightCard && renderCard(rightCard, 'right', rightNumberShown, rightNum)}
-      </div>
-
-      {/* Bottom bar: back/forward arrows + progress dots */}
-      {phase !== 'tutorial' && (
-        <div className="relative z-10 flex items-center justify-center gap-4 pb-4 px-4">
+      {/* Sticky header: back to projects + running score */}
+      <div className="sticky top-0 z-20 backdrop-blur-sm bg-white/30">
+        <div className="flex items-center justify-between px-6 md:px-12 lg:px-16 py-4">
           <button
-            onClick={() => setViewStep((v) => v - 1)}
-            disabled={viewStep === 0}
-            className="font-pixel text-base text-charcoal disabled:opacity-20 hover:opacity-60 transition-opacity px-2"
-            aria-label="Previous card"
+            onClick={() => router.push('/projects')}
+            className="font-pixel text-xl md:text-2xl lg:text-3xl text-charcoal tracking-wider hover:opacity-70 transition-opacity text-left flex items-center gap-3"
           >
-            ←
+            <span className="text-base md:text-lg lg:text-xl">←</span>
+            Guess My Story
           </button>
+          <span className="font-pixel text-sm md:text-base text-charcoal">{formatNum(score)} pts</span>
+        </div>
+      </div>
 
-          <div className="flex gap-2">
-            {Array.from({ length: TOTAL_GUESSES }).map((_, i) => (
+      <article className="relative z-10 max-w-2xl mx-auto px-5 md:px-8 pt-6 pb-24">
+        {/* How to play */}
+        <p className="font-body text-lg md:text-xl text-charcoal leading-relaxed">
+          Read about me. Every section ends with a number, and you guess whether it’s{' '}
+          <span className="font-bold">higher or lower</span> than the one before it. The closer
+          the two numbers, the more points you earn.
+        </p>
+
+        {gameCards.slice(0, visibleCount).map((card, i) => (
+          <motion.section
+            key={i}
+            ref={(el) => {
+              sectionRefs.current[i] = el;
+            }}
+            className="pt-12 scroll-mt-20"
+            initial={i === 0 ? false : { opacity: 0, y: 24 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5, ease: 'easeOut' }}
+          >
+            {card.imageSrc && (
               <div
-                key={i}
-                className={`w-2.5 h-2.5 rounded-full transition-colors duration-300 ${
-                  i === viewStep
-                    ? 'bg-charcoal'
-                    : i < step + (phase === 'complete' ? 1 : 0)
-                    ? 'bg-charcoal/50'
-                    : 'bg-charcoal/20'
+                className={`w-full aspect-video rounded-2xl mb-6 overflow-hidden ${
+                  card.imageContain ? 'bg-transparent' : 'bg-white/30 shadow-sm'
                 }`}
-              />
-            ))}
-          </div>
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={card.imageSrc}
+                  alt=""
+                  className={`w-full h-full ${card.imageContain ? 'object-contain' : 'object-cover'}`}
+                />
+              </div>
+            )}
 
-          <button
-            onClick={() => setViewStep((v) => v + 1)}
-            disabled={viewStep >= step}
-            className="font-pixel text-base text-charcoal disabled:opacity-20 hover:opacity-60 transition-opacity px-2"
-            aria-label="Next card"
+            <div className="space-y-4">
+              {card.description.split('\n\n').map((para, p) => (
+                <p key={p} className="font-body text-lg md:text-xl text-charcoal leading-relaxed">
+                  {renderLinkedText(para, card.descriptionLinks, true)}
+                </p>
+              ))}
+            </div>
+
+            {renderNumberBlock(card, i)}
+          </motion.section>
+        ))}
+
+        {/* Final score */}
+        {phase === 'complete' && (
+          <motion.div
+            ref={endRef}
+            className="mt-16 scroll-mt-20 rounded-3xl bg-white shadow-xl p-8 md:p-10 text-center space-y-5"
+            initial={{ opacity: 0, y: 24 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ type: 'spring', damping: 20 }}
           >
-            →
-          </button>
-        </div>
-      )}
-
-      {/* Overlays */}
-      <AnimatePresence>
-        {phase === 'tutorial' && renderTutorial()}
-        {phase === 'complete' && !completeOverlayHidden && renderOverlay()}
-      </AnimatePresence>
+            <div className="text-5xl">{'🎉'}</div>
+            <h2 className="font-pixel text-xl md:text-2xl text-charcoal">Nice job!</h2>
+            <p className="font-body text-charcoal text-lg md:text-xl">
+              You scored <span className="font-bold">{formatNum(score)}</span> out of{' '}
+              {formatNum(maxPossible)} points
+            </p>
+            <div className="flex flex-col sm:flex-row gap-3 justify-center pt-2">
+              <button
+                onClick={() => router.push('/projects')}
+                className="font-pixel text-sm bg-charcoal text-white px-8 py-4 rounded-full hover:opacity-80 transition-opacity"
+              >
+                Exit
+              </button>
+              <button
+                onClick={restart}
+                className="font-pixel text-sm border-2 border-charcoal text-charcoal px-8 py-4 rounded-full hover:opacity-70 transition-opacity"
+              >
+                Play again
+              </button>
+            </div>
+          </motion.div>
+        )}
+      </article>
     </main>
   );
 }

@@ -8,12 +8,11 @@ import { PageHeader } from '@/components/page-header';
 
 // Tate's photos - will cycle through in order
 const photos = [
-  '/photos/photo1.jpg',
-  '/photos/photo2.jpg',
+  '/photos/hoodie.jpg',
+  '/photos/cspan.jpg',
   '/photos/photo3.jpg',
-  '/photos/photo4.jpg',
+  '/photos/photo1.jpg',
   '/photos/photo5.png',
-  '/photos/photo6.jpg',
 ];
 
 export default function PhotoPage() {

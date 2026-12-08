@@ -53,7 +53,7 @@ export const favorites: FavoriteCategory[] = [
     category: 'Theme park nerd discussion topics',
     items: [
       { text: 'Universal', link: 'http://www.fordhamiplj.org/2016/02/05/universal-and-disneys-arrangement-on-marvel-ip-in-theme-parks/' },
-      { text: 'perspectives', link: 'https://amusementlogic.com/general-news/forced-perspective-technique-in-theming/' },
+      'Themed snacks',
       'Potential park expansions',
     ],
   },
