@@ -12,6 +12,10 @@ export interface GameCard {
   color: string;
   imageSrc?: string;
   imageContain?: boolean;
+  /** Show the image at a fraction of the column width, centered. */
+  imageSmall?: boolean;
+  /** CSS object-position for cropped images, e.g. 'bottom' to keep the bottom edge. */
+  imagePosition?: string;
   descriptionLinks?: InlineLink[];
   promptLinks?: InlineLink[];
 }
@@ -24,6 +28,8 @@ export const gameCards: GameCard[] = [
     number: 9850,
     color: "#F5A88E",
     imageSrc: "/higher-lower/origins.png",
+    imageContain: true,
+    imageSmall: true,
     descriptionLinks: [
       { text: "card games", url: "/projects/card-back", newTab: true },
     ],
@@ -70,6 +76,7 @@ export const gameCards: GameCard[] = [
     number: 2653,
     color: "#A7C7E7",
     imageSrc: "/higher-lower/politics.jpg",
+    imagePosition: "bottom",
     promptLinks: [
       {
         text: "Instagram",

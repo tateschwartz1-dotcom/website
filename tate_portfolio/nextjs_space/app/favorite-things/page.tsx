@@ -35,6 +35,7 @@ function interpolateColor(color1: string, color2: string, factor: number): strin
 const animalEmojis = ['🐶', '🐱', '🐭', '🐹', '🐰', '🦊', '🐻', '🐼', '🐨', '🐯', '🦁', '🐮', '🐷', '🐸', '🐵', '🐔', '🐧', '🐦', '🐤', '🦆', '🦅', '🦉', '🐺', '🐗', '🐴', '🦄', '🐝', '🐛', '🦋', '🐌', '🐞', '🐜', '🦗', '🐢', '🐍', '🦎', '🐙', '🦑', '🦐', '🦀', '🐡', '🐠', '🐟', '🐬', '🐳', '🐋', '🦈', '🐊', '🐅', '🐆', '🦓', '🦍', '🐘', '🦏', '🐪', '🦒', '🐃', '🐂', '🐄', '🐎', '🐖', '🐏', '🐑', '🐐', '🦌', '🐕', '🐩', '🐈', '🐓', '🦃', '🕊️', '🐇', '🐁', '🐀', '🐿️', '🦔'];
 
 const playfulColors = ['#F5A88E', '#A8D5BA', '#C3B1E1', '#FDDCB5', '#A7C7E7'];
+const toyEmojis = ['🧸', '🪀', '🪁', '🎈', '⚽', '🏀', '🎨', '🧩', '🪅', '🎲', '🛝', '🤸'];
 
 export default function FavoriteThingsPage() {
   const { currentColor } = useTheme();
@@ -58,6 +59,7 @@ export default function FavoriteThingsPage() {
   const [coinJump, setCoinJump] = useState(false);
   const [animalEmoji, setAnimalEmoji] = useState<{emoji: string; id: number} | null>(null);
   const [playfulWave, setPlayfulWave] = useState(0);
+  const [toys, setToys] = useState<{ id: number; x: number; emoji: string; delay: number; spin: number }[]>([]);
   const [highMein, setHighMein] = useState(false);
 
   // Update background color when theme changes
@@ -158,6 +160,20 @@ export default function FavoriteThingsPage() {
     const choices = animalEmojis.filter((a) => a !== animalEmoji?.emoji);
     const randomAnimal = choices[Math.floor(Math.random() * choices.length)];
     setAnimalEmoji({ emoji: randomAnimal, id: Date.now() });
+  };
+
+  // Playful - letters wave, and a handful of toys drop in and bounce off the bottom of the screen
+  const handlePlayfulClick = () => {
+    setPlayfulWave((n) => n + 1);
+    const batch = Array.from({ length: 14 }, (_, i) => ({
+      id: Date.now() + i,
+      x: 4 + Math.random() * 88,
+      emoji: toyEmojis[Math.floor(Math.random() * toyEmojis.length)],
+      delay: Math.random() * 0.5,
+      spin: (Math.random() < 0.5 ? -1 : 1) * (180 + Math.random() * 360),
+    }));
+    setToys(batch);
+    setTimeout(() => setToys([]), 3200);
   };
 
   // Purdue Basketball - Open link
@@ -340,7 +356,7 @@ export default function FavoriteThingsPage() {
       return (
         <span
           key={index}
-          onClick={() => setPlayfulWave((n) => n + 1)}
+          onClick={handlePlayfulClick}
           className="cursor-default select-none inline-block"
           aria-label={text}
         >
@@ -500,6 +516,30 @@ export default function FavoriteThingsPage() {
         ))}
       </AnimatePresence>
       
+      {/* Playful Effect - toys fall, bounce twice on the floor, then fade */}
+      <AnimatePresence>
+        {toys.map((toy) => (
+          <motion.div
+            key={toy.id}
+            initial={{ x: `${toy.x}vw`, y: '-10vh', rotate: 0, opacity: 1 }}
+            animate={{
+              y: ['-10vh', '88vh', '62vh', '88vh', '78vh', '88vh'],
+              rotate: toy.spin,
+              opacity: [1, 1, 1, 1, 1, 0],
+            }}
+            transition={{
+              duration: 2.4,
+              delay: toy.delay,
+              times: [0, 0.38, 0.55, 0.72, 0.82, 1],
+              ease: 'easeIn',
+            }}
+            className="fixed top-0 left-0 text-4xl z-50 pointer-events-none"
+          >
+            {toy.emoji}
+          </motion.div>
+        ))}
+      </AnimatePresence>
+
       {/* Eye Emoji Effect */}
       <AnimatePresence>
         {eyeEmojis.map((eye) => (

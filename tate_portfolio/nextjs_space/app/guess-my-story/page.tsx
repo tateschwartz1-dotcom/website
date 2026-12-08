@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { AnimatedBackground } from '@/components/animated-background';
+import { PageHeader } from '@/components/page-header';
 import { gameCards, InlineLink, GameCard } from '@/lib/higher-lower-data';
 
 /**
@@ -190,7 +191,8 @@ export default function GuessMyStoryPage() {
         {isCurrent && phase === 'playing' && (
           <div className="mt-5">
             <p className="font-body text-charcoal/80 mb-3">
-              Higher or lower than {formatNum(gameCards[i - 1].number)}?
+              Higher or lower than{' '}
+              <span className="font-bold text-charcoal">{formatNum(gameCards[i - 1].number)}</span>?
             </p>
             <div className="flex gap-3 justify-center">
               <button
@@ -231,21 +233,16 @@ export default function GuessMyStoryPage() {
     <main className="min-h-screen relative">
       <AnimatedBackground />
 
-      {/* Sticky header: back to projects + running score */}
-      <div className="sticky top-0 z-20 backdrop-blur-sm bg-white/30">
-        <div className="flex items-center justify-between px-6 md:px-12 lg:px-16 py-4">
-          <button
-            onClick={() => router.push('/projects')}
-            className="font-pixel text-xl md:text-2xl lg:text-3xl text-charcoal tracking-wider hover:opacity-70 transition-opacity text-left flex items-center gap-3"
-          >
-            <span className="text-base md:text-lg lg:text-xl">←</span>
-            Guess My Story
-          </button>
-          <span className="font-pixel text-sm md:text-base text-charcoal">{formatNum(score)} pts</span>
-        </div>
+      <div className="relative z-10 p-8 md:p-12 lg:p-16 pb-0 md:pb-0 lg:pb-0">
+        <PageHeader title="Guess My Story" backHref="/projects" />
       </div>
 
-      <article className="relative z-10 max-w-2xl mx-auto px-5 md:px-8 pt-6 pb-24">
+      {/* Running score, pinned to the corner while scrolling */}
+      <div className="fixed top-4 right-4 md:top-6 md:right-6 z-20 font-pixel text-sm md:text-base text-charcoal bg-white/70 backdrop-blur-sm rounded-full px-4 py-2 shadow-sm">
+        {formatNum(score)} pts
+      </div>
+
+      <article className="relative z-10 max-w-2xl mx-auto px-5 md:px-8 pt-8 pb-24">
         {/* How to play */}
         <p className="font-body text-lg md:text-xl text-charcoal leading-relaxed">
           Read about me. Every section ends with a number, and you guess whether it’s{' '}
@@ -266,7 +263,7 @@ export default function GuessMyStoryPage() {
           >
             {card.imageSrc && (
               <div
-                className={`w-full aspect-video rounded-2xl mb-6 overflow-hidden ${
+                className={`${card.imageSmall ? 'w-2/5 mx-auto' : 'w-full aspect-video'} rounded-2xl mb-6 overflow-hidden ${
                   card.imageContain ? 'bg-transparent' : 'bg-white/30 shadow-sm'
                 }`}
               >
@@ -274,7 +271,10 @@ export default function GuessMyStoryPage() {
                 <img
                   src={card.imageSrc}
                   alt=""
-                  className={`w-full h-full ${card.imageContain ? 'object-contain' : 'object-cover'}`}
+                  className={`w-full ${card.imageSmall ? 'h-auto' : 'h-full'} ${
+                    card.imageContain ? 'object-contain' : 'object-cover'
+                  }`}
+                  style={card.imagePosition ? { objectPosition: card.imagePosition } : undefined}
                 />
               </div>
             )}
