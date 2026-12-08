@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState, useRef, type MouseEvent } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence, useMotionValue, animate } from 'framer-motion';
 import { PageHeader } from '@/components/page-header';
 import { favorites, FavoriteItem } from '@/lib/favorites';
 import { useTheme } from '@/context/ThemeContext';
@@ -34,17 +34,6 @@ function interpolateColor(color1: string, color2: string, factor: number): strin
 
 const animalEmojis = ['🐶', '🐱', '🐭', '🐹', '🐰', '🦊', '🐻', '🐼', '🐨', '🐯', '🦁', '🐮', '🐷', '🐸', '🐵', '🐔', '🐧', '🐦', '🐤', '🦆', '🦅', '🦉', '🐺', '🐗', '🐴', '🦄', '🐝', '🐛', '🦋', '🐌', '🐞', '🐜', '🦗', '🐢', '🐍', '🦎', '🐙', '🦑', '🦐', '🦀', '🐡', '🐠', '🐟', '🐬', '🐳', '🐋', '🦈', '🐊', '🐅', '🐆', '🦓', '🦍', '🐘', '🦏', '🐪', '🦒', '🐃', '🐂', '🐄', '🐎', '🐖', '🐏', '🐑', '🐐', '🦌', '🐕', '🐩', '🐈', '🐓', '🦃', '🕊️', '🐇', '🐁', '🐀', '🐿️', '🦔'];
 
-// Every item that can be tagged in the Playful game, keyed the same way renderItem
-// keys them. The theme park list is rendered under the shorter 'Theme park' name.
-const THEME_PARK = 'Theme park nerd discussion topics';
-const tagKeyFor = (categoryName: string, index: number) => `${categoryName}:${index}`;
-const tagKeys = favorites.flatMap((fav) =>
-  fav.items
-    .map((item, i) => ({ item, i }))
-    .filter(({ item }) => (typeof item === 'string' ? item : item.text) !== 'Playful')
-    .map(({ i }) => tagKeyFor(fav.category === THEME_PARK ? 'Theme park' : fav.category, i))
-);
-
 export default function FavoriteThingsPage() {
   const { currentColor } = useTheme();
   const [backgroundColor, setBackgroundColor] = useState<string>(currentColor);
@@ -66,8 +55,12 @@ export default function FavoriteThingsPage() {
   const [eyeEmojis, setEyeEmojis] = useState<{id: number; x: number; y: number}[]>([]);
   const [coinJump, setCoinJump] = useState(false);
   const [animalEmoji, setAnimalEmoji] = useState<{emoji: string; id: number} | null>(null);
-  const [taggedKey, setTaggedKey] = useState<string | null>(null);
-  const [tagCount, setTagCount] = useState(0);
+  const [runaway, setRunaway] = useState(false);
+  const [runawayDone, setRunawayDone] = useState(false);
+  const playfulRef = useRef<HTMLSpanElement>(null);
+  const runX = useMotionValue(0);
+  const runY = useMotionValue(0);
+  const runawayTimers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const [highMein, setHighMein] = useState(false);
 
   // Update background color when theme changes
@@ -170,37 +163,77 @@ export default function FavoriteThingsPage() {
     setAnimalEmoji({ emoji: randomAnimal, id: Date.now() });
   };
 
-  // Playful - a game of tag. Clicking Playful tags a random item on the page; clicking
-  // whichever item is "it" passes the tag to another one. Clicking Playful again ends it.
-  const pickTagTarget = (exclude: string | null) => {
-    const choices = tagKeys.filter((k) => k !== exclude);
-    return choices[Math.floor(Math.random() * choices.length)];
+  // Playful - the word runs away from the cursor for a few seconds, then gives up.
+  const RUN_DURATION = 6000;
+  const DODGE_RADIUS = 110;
+  const DODGE_STEP = 160;
+  const EDGE = 60;
+
+  const moveRunawayTo = (offset: { x: number; y: number }) => {
+    // Motion values, so each dodge starts from where the word is mid-flight.
+    const spring = { type: 'spring' as const, stiffness: 500, damping: 26 };
+    animate(runX, offset.x, spring);
+    animate(runY, offset.y, spring);
   };
 
-  const handlePlayfulClick = () => {
-    if (taggedKey) {
-      setTaggedKey(null);
-      setTagCount(0);
-    } else {
-      setTaggedKey(pickTagTarget(null));
+  // Hop away from the point (px, py) if it's close, staying inside the viewport.
+  // Cornered against an edge, it escapes to a random spot instead.
+  const dodge = (px: number, py: number, force = false) => {
+    const el = playfulRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    let dx = cx - px;
+    let dy = cy - py;
+    const dist = Math.hypot(dx, dy);
+    if (!force && dist > DODGE_RADIUS) return;
+    if (dist < 1) {
+      const angle = Math.random() * Math.PI * 2;
+      dx = Math.cos(angle);
+      dy = Math.sin(angle);
     }
+    const len = Math.hypot(dx, dy);
+    const clampX = (v: number) => Math.min(Math.max(v, EDGE + rect.width / 2), window.innerWidth - EDGE - rect.width / 2);
+    const clampY = (v: number) => Math.min(Math.max(v, EDGE), window.innerHeight - EDGE);
+    let nx = clampX(cx + (dx / len) * DODGE_STEP);
+    let ny = clampY(cy + (dy / len) * DODGE_STEP);
+    if (Math.hypot(nx - cx, ny - cy) < DODGE_STEP / 3) {
+      nx = clampX(Math.random() * window.innerWidth);
+      ny = clampY(Math.random() * window.innerHeight);
+    }
+    moveRunawayTo({
+      x: runX.get() + (nx - cx),
+      y: runY.get() + (ny - cy),
+    });
   };
 
-  const passTag = (e: MouseEvent) => {
-    // The tagged item may be a link or have its own easter egg; tagging takes over the click.
-    e.preventDefault();
-    e.stopPropagation();
-    setTaggedKey((current) => pickTagTarget(current));
-    setTagCount((n) => n + 1);
+  const handlePlayfulClick = (e: MouseEvent) => {
+    // A tap that lands on it mid-run (touch screens) just sends it running again.
+    dodge(e.clientX, e.clientY, true);
+    if (runaway) return;
+
+    setRunaway(true);
+    setRunawayDone(false);
+    runawayTimers.current.forEach(clearTimeout);
+    runawayTimers.current = [
+      setTimeout(() => {
+        setRunaway(false);
+        moveRunawayTo({ x: 0, y: 0 });
+        setRunawayDone(true);
+      }, RUN_DURATION),
+      setTimeout(() => setRunawayDone(false), RUN_DURATION + 2500),
+    ];
   };
 
-  // Keep whatever is "it" on screen, since it can land anywhere in the list.
   useEffect(() => {
-    if (!taggedKey) return;
-    document
-      .querySelector(`[data-tag-key="${CSS.escape(taggedKey)}"]`)
-      ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-  }, [taggedKey]);
+    if (!runaway) return;
+    const onMove = (e: PointerEvent) => dodge(e.clientX, e.clientY);
+    window.addEventListener('pointermove', onMove);
+    return () => window.removeEventListener('pointermove', onMove);
+  }, [runaway]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => () => runawayTimers.current.forEach(clearTimeout), []);
 
   // Purdue Basketball - Open link
   const handlePurdueClick = () => {
@@ -212,43 +245,8 @@ export default function FavoriteThingsPage() {
     window.open('https://www.personality-database.com/type/16/entj-famous-people', '_blank');
   };
 
-  // Wraps every item so whichever one is "it" in the Playful game can be highlighted
-  // and can intercept its own click.
-  const renderItem = (item: string | FavoriteItem, index: number, categoryName: string) => {
-    const key = tagKeyFor(categoryName, index);
-    const content = renderItemContent(item, index, categoryName);
-
-    if (key !== taggedKey) {
-      return <span key={index} data-tag-key={key}>{content}</span>;
-    }
-
-    return (
-      <motion.span
-        key={index}
-        data-tag-key={key}
-        onClickCapture={passTag}
-        className="relative inline-block cursor-pointer rounded-full px-2 -mx-2"
-        initial={{ scale: 0.6, backgroundColor: 'rgba(255,255,255,0)' }}
-        animate={{
-          scale: 1,
-          y: [0, -4, 0],
-          backgroundColor: 'rgba(255,255,255,0.75)',
-        }}
-        transition={{
-          scale: { type: 'spring', damping: 10, stiffness: 300 },
-          y: { duration: 0.6, repeat: Infinity, ease: 'easeInOut' },
-        }}
-      >
-        {content}
-        <span className="absolute -top-3 -right-5 font-pixel text-[10px] bg-charcoal text-white rounded-full px-1.5 py-0.5 rotate-12 pointer-events-none">
-          it!
-        </span>
-      </motion.span>
-    );
-  };
-
   // Helper to render item with easter eggs
-  const renderItemContent = (item: string | FavoriteItem, index: number, categoryName: string) => {
+  const renderItem = (item: string | FavoriteItem, index: number, categoryName: string) => {
     const text = typeof item === 'string' ? item : item.text;
     const link = typeof item === 'object' ? item.link : undefined;
     
@@ -411,20 +409,29 @@ export default function FavoriteThingsPage() {
       );
     }
     
-    // Playful - starts (or ends) a game of tag across the page
+    // Playful - runs away from the cursor, then comes back with "ok fine."
     if (text === 'Playful') {
       return (
-        <span key={index} onClick={handlePlayfulClick} className="cursor-default select-none">
-          {text}
+        <span key={index} className="cursor-default select-none">
+          <motion.span
+            ref={playfulRef}
+            onClick={handlePlayfulClick}
+            style={{ x: runX, y: runY }}
+            animate={{ rotate: runaway ? [0, -6, 6, 0] : 0 }}
+            transition={runaway ? { duration: 0.4, repeat: Infinity } : { duration: 0.2 }}
+            className="relative z-40 inline-block"
+          >
+            {text}
+          </motion.span>
           <AnimatePresence>
-            {taggedKey && (
+            {runawayDone && (
               <motion.span
                 initial={{ opacity: 0, x: -10 }}
                 animate={{ opacity: 1, x: 0 }}
                 exit={{ opacity: 0 }}
                 className="ml-2 text-charcoal/60 italic"
               >
-                — {tagCount === 0 ? 'Tag! Something on this page is it. Catch it.' : `Caught ${tagCount} time${tagCount === 1 ? '' : 's'}. Click me to stop playing.`}
+                — ok fine.
               </motion.span>
             )}
           </AnimatePresence>
