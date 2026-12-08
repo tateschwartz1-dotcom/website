@@ -92,6 +92,17 @@ const maxPossible = gameCards
   .slice(0, -1)
   .reduce((sum, card, i) => sum + calcPoints(card.number, gameCards[i + 1].number), 0);
 
+// End-of-game titles, by share of the maximum score so they hold up if sections
+// change. With the current 875-point maximum (scores come in steps of 25), that's
+// 0–300, 325–550, 575–750 and 775–875.
+const ranks = [
+  { min: 0.86, title: 'Esteemed Estimator', emoji: '🎓' },
+  { min: 0.63, title: 'Powerful Picker', emoji: '💪' },
+  { min: 0.35, title: 'Substandard Selecter', emoji: '😬' },
+  { min: 0, title: 'Garbage Guesser', emoji: '🗑️' },
+];
+const rankFor = (score: number) => ranks.find((r) => score >= r.min * maxPossible) ?? ranks[ranks.length - 1];
+
 export default function GuessMyStoryPage() {
   const router = useRouter();
   // The section whose number is being guessed. Section 0's number is a given.
@@ -300,8 +311,9 @@ export default function GuessMyStoryPage() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ type: 'spring', damping: 20 }}
           >
-            <div className="text-5xl">{'🎉'}</div>
-            <h2 className="font-pixel text-xl md:text-2xl text-charcoal">Nice job!</h2>
+            <div className="text-5xl">{rankFor(score).emoji}</div>
+            <p className="font-body text-charcoal/70 text-base md:text-lg">Your title:</p>
+            <h2 className="font-pixel text-xl md:text-2xl text-charcoal">{rankFor(score).title}</h2>
             <p className="font-body text-charcoal text-lg md:text-xl">
               You scored <span className="font-bold">{formatNum(score)}</span> out of{' '}
               {formatNum(maxPossible)} points

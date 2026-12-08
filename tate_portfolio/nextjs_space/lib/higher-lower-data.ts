@@ -120,9 +120,10 @@ export const gameCards: GameCard[] = [
   {
     description:
       "I also work at Purdue’s career office, helping with social media and marketing. My favorite posts to make are the seasonal ones, like this.",
-    numberPrompt: "Number of individual viewers that post had",
+    numberPrompt: "The number of individual viewers that post had",
     number: 9896,
     color: "#FDDCB5",
+    imageSrc: "/higher-lower/career.jpg",
     descriptionLinks: [
       { text: "this", url: "https://www.instagram.com/p/DehSrf0lKei/?img_index=1" },
     ],
