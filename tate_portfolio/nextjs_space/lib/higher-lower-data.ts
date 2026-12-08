@@ -119,7 +119,7 @@ export const gameCards: GameCard[] = [
   },
   {
     description:
-      "I also work at Purdue’s career office, helping with social media and marketing. My favorite posts to make are the seasonal ones, like this.",
+      "I also work at Purdue’s Center for Career Opportunities, helping with social media and marketing. My favorite posts to make are the seasonal ones, like this.",
     numberPrompt: "The number of individual viewers that post had",
     number: 9896,
     color: "#FDDCB5",

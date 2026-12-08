@@ -28,9 +28,10 @@ const RESULT_PAUSE = 1400;
 function calcPoints(a: number, b: number): number {
   const gap = Math.abs(b - a);
   const pct = gap / Math.max(a, b, 1);
-  if (pct < 0.05) return 200;
-  if (pct < 0.15) return 150;
-  if (pct < 0.3) return 125;
+  // Steps of 50, which also makes the current maximum an even 1,000.
+  if (pct < 0.05) return 250;
+  if (pct < 0.15) return 200;
+  if (pct < 0.3) return 150;
   if (pct < 0.5) return 100;
   return 50;
 }
@@ -93,13 +94,13 @@ const maxPossible = gameCards
   .reduce((sum, card, i) => sum + calcPoints(card.number, gameCards[i + 1].number), 0);
 
 // End-of-game titles, by share of the maximum score so they hold up if sections
-// change. With the current 875-point maximum (scores come in steps of 25), that's
-// 0–300, 325–550, 575–750 and 775–875.
+// change. With the current 1,000-point maximum (scores come in steps of 50), that's
+// 0–300, 350–550, 600–800 and 850–1,000.
 const ranks = [
-  { min: 0.86, title: 'Esteemed Estimator', emoji: '🎓' },
-  { min: 0.63, title: 'Powerful Picker', emoji: '💪' },
-  { min: 0.35, title: 'Substandard Selecter', emoji: '😬' },
-  { min: 0, title: 'Garbage Guesser', emoji: '🗑️' },
+  { min: 0.85, title: 'Esteemed Estimator' },
+  { min: 0.6, title: 'Powerful Picker' },
+  { min: 0.35, title: 'Substandard Selecter' },
+  { min: 0, title: 'Garbage Guesser' },
 ];
 const rankFor = (score: number) => ranks.find((r) => score >= r.min * maxPossible) ?? ranks[ranks.length - 1];
 
@@ -311,7 +312,6 @@ export default function GuessMyStoryPage() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ type: 'spring', damping: 20 }}
           >
-            <div className="text-5xl">{rankFor(score).emoji}</div>
             <p className="font-body text-charcoal/70 text-base md:text-lg">Your title:</p>
             <h2 className="font-pixel text-xl md:text-2xl text-charcoal">{rankFor(score).title}</h2>
             <p className="font-body text-charcoal text-lg md:text-xl">
