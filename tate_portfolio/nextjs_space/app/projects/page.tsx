@@ -160,7 +160,8 @@ function renderExpandedContent(project: Project, onImageClick?: (index: number) 
 }
 
 export default function ProjectsPage() {
-  const [expandedIds, setExpandedIds] = useState<string[]>([]);
+  // Guess My Story starts open so visitors see the game first.
+  const [expandedIds, setExpandedIds] = useState<string[]>(['guess-my-story']);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
 
   const toggle = (id: string) => {
