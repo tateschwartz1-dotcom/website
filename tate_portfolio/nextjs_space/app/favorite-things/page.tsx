@@ -164,7 +164,7 @@ export default function FavoriteThingsPage() {
   };
 
   // Playful - the word runs away from the cursor for a few seconds, then gives up.
-  const RUN_DURATION = 6000;
+  const RUN_DURATION = 5000;
   const DODGE_RADIUS = 110;
   const DODGE_STEP = 160;
   const EDGE = 60;
@@ -284,7 +284,7 @@ export default function FavoriteThingsPage() {
                 exit={{ opacity: 0 }}
                 className="ml-2 text-charcoal/60 italic"
               >
-                — Nothing will beat the Rylie eviction
+                — Vorgan forever
               </motion.span>
             )}
           </AnimatePresence>
