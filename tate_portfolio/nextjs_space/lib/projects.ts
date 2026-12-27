@@ -55,7 +55,7 @@ export const projects: Project[] = [
     title: 'YouTube Channel',
     description: "Come watch me explain things ",
     image: '/projects/youtube.png',
-    rotation: -3,
+    rotation: -10,
     position: { top: '25%', left: '35%' },
     size: { width: '160px', height: '160px' },
     scale: 0.85,
