@@ -19,7 +19,34 @@ const notebookImages = [
   '/projects/1775704444541-2fbacafc-92e5-43f4-b670-4cf6e5be38ad_9.jpg',
 ];
 
+// How far each project tucks up under the one above it, in px.
+const stackOffset: Record<string, number> = {
+  'guess-my-story': 0,
+  'youtube-channel': -24,
+  'johnbox-games': -42,
+  classified: -52,
+  'card-back': -44,
+  'miel-wearline': -30,
+  'el-summer-games': -30,
+  'book-cover': -35,
+  'the-process': -12,
+};
+
+// Which project sits on top where two overlap. An expanded one goes above them all.
+const stackOrder: Record<string, number> = {
+  'guess-my-story': 8,
+  'youtube-channel': 8,
+  'johnbox-games': 7,
+  classified: 9,
+  'card-back': 5,
+  'miel-wearline': 4,
+  'el-summer-games': 3,
+  'book-cover': 8,
+  'the-process': 10,
+};
+
 const expandedBoxTopGap: Record<string, string> = {
+  'youtube-channel': 'mt-0',
   'johnbox-games': '-mt-6',
   classified: '-mt-6',
   'card-back': '-mt-6',
@@ -32,6 +59,7 @@ const expandedBoxTopGap: Record<string, string> = {
 
 const expandedBoxBottomGap: Record<string, string> = {
   'guess-my-story': 'mb-12',
+  'youtube-channel': 'mb-12',
   'johnbox-games': 'mb-20',
   classified: 'mb-16',
   'card-back': 'mb-20',
@@ -188,7 +216,7 @@ export default function ProjectsPage() {
     isGame: false,
   };
 
-  const projectOrder = ['johnbox-games', 'classified', 'card-back', 'miel-wearline', 'el-summer-games', 'book-cover', 'the-process'];
+  const projectOrder = ['youtube-channel', 'johnbox-games', 'classified', 'card-back', 'miel-wearline', 'el-summer-games', 'book-cover', 'the-process'];
   const orderedProjects = projectOrder
     .map(id => projects.find(p => p.id === id))
     .filter(Boolean)
@@ -215,13 +243,13 @@ export default function ProjectsPage() {
             {expandButtonLabel}
           </button>
 
-          {allItems.map((item, index) => (
+          {allItems.map((item) => (
             <div
               key={item.id}
               className="relative w-full max-w-xs"
               style={{
-                marginTop: index === 0 ? 0 : index === 1 ? -24 : index === 2 ? -52 : index === 3 ? -44 : index === 4 ? -30 : index === 5 ? -30 : index === 6 ? -35 : index === 7 ? -12 : index >= 5 ? -20 : -50,
-                zIndex: expandedIds.includes(item.id) ? 100 : index === 2 ? allItems.length + 1 : index === 6 ? allItems.length : index === 7 ? allItems.length + 2 : allItems.length - index,
+                marginTop: stackOffset[item.id] ?? -30,
+                zIndex: expandedIds.includes(item.id) ? 100 : stackOrder[item.id] ?? 1,
               }}
             >
               {/* Image — rotated */}

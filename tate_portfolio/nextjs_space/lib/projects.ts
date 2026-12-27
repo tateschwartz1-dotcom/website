@@ -51,6 +51,18 @@ export const projects: Project[] = [
     scale: 0.8,
   },
   {
+    id: 'youtube-channel',
+    title: 'YouTube Channel',
+    description: "Come watch me explain things ",
+    image: '/projects/youtube.png',
+    rotation: -3,
+    position: { top: '25%', left: '35%' },
+    size: { width: '160px', height: '160px' },
+    scale: 0.85,
+    link: 'https://www.youtube.com/@EAStorieswithSe%C3%B1orTate',
+    linkText: 'here',
+  },
+  {
     id: 'johnbox-games',
     title: 'Johnbox Games',
     description: "I love playing party games with my friends. To access premium features and ensure everyone can play on any device, I whipped up free versions of our favorite games.\n\nIt might take a minute to load the first time it\u2019s booted up. Play ",
