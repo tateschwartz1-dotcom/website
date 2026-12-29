@@ -27,6 +27,8 @@ Will everyone get a “send a person to jail” card? Will hotels charge double 
 
 There is no telling. What do you do?
 
+---
+
 Continue Courtney decides to keep using the strategy that has won her a lot of games before: getting as many property sets as possible. She doesn’t hesitate to spend big money to pick up properties relevant to her. She feels confident. She says, “If you don’t know what will happen, might as well do what works.”
 
 Pivot Pam decides to change direction. She will try to get as many houses as she can on a few property sets. Her reasoning is this:
@@ -44,6 +46,8 @@ If the rule change completely transforms the game, then no strategy right now is
 Uli will err on the side of optimizing for property sets when it is good value to do so. The difference is she will not be emptying her pockets and mortgaging properties to buy new sets like Continue Courtney will.
 
 Uli reasons that when faced with the great uncertainty of the rule change, the ability to quickly adapt will be key to winning. By specializing, Continue Courtney and Pivot Pam will do much better in certain specific situations. Courtney will even do better in the “nothing much changes” scenario. Uli is fine with this: luck gives her a healthy fighting chance if nothing much changes, and diversification lets her capitalize if a lot does.
+
+---
 
 Monopoly was created as a representation of real life. It can work the other way around.
 
