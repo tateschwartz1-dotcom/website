@@ -1,6 +1,7 @@
 ---
 title: The Turn 10 Rule Change
 date: 2026-12-29
+drawing: /posts/turn-10-rule-change.png
 ---
 
 *Summary: Using Monopoly as a metaphor, I illustrate why it’s best to stay flexible and well-rounded in times of high uncertainty.*
