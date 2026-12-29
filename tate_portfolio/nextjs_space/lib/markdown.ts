@@ -1,5 +1,6 @@
 // A small markdown parser covering exactly the features posts use:
-// headings, bold, italic, strikethrough, links, bulleted lists, pull quotes, images, footnotes.
+// headings, bold, italic, strikethrough, links, bulleted lists, pull quotes, images, dividers,
+// footnotes.
 // Output is a plain JSON tree so a server component can hand it to a client one.
 
 export type Inline =
@@ -21,6 +22,7 @@ export type Block =
   | { type: 'paragraph'; content: Inline[] }
   | { type: 'list'; items: ListItem[] }
   | { type: 'quote'; content: Inline[] }
+  | { type: 'divider' }
   | { type: 'image'; src: string; caption?: string; invert?: boolean; small?: boolean };
 
 export interface Footnote {
@@ -173,6 +175,13 @@ export function parseMarkdown(body: string): ParsedPost {
         invert: invert || undefined,
         small: small || undefined,
       });
+      continue;
+    }
+
+    // `---` on its own line.
+    if (/^-{3,}$/.test(trimmed)) {
+      flushAll();
+      blocks.push({ type: 'divider' });
       continue;
     }
 

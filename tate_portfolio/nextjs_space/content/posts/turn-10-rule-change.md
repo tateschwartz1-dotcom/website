@@ -6,6 +6,8 @@ drawing: /posts/turn-10-rule-change.png
 
 *Summary: Using Monopoly as a metaphor, I illustrate why it’s best to stay flexible and well-rounded in times of high uncertainty.*
 
+---
+
 Imagine you’re playing Monopoly. There are a lot of strategies you can use. You can optimize:
 
 - Money in your hand

@@ -96,6 +96,9 @@ export function PostBody({
               </blockquote>
             );
 
+          case 'divider':
+            return <hr key={key} className="my-[1.8em] border-0 border-t" style={{ borderColor: ruleColor }} />;
+
           case 'list':
             return (
               <ul key={key} className="my-[1.2em] space-y-[0.6em]">
